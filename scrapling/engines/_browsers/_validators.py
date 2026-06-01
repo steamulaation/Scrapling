@@ -1,3 +1,4 @@
+import socket
 from pathlib import Path
 from typing import Annotated
 from functools import lru_cache
@@ -50,6 +51,14 @@ def _is_invalid_cdp_url(cdp_url: str) -> bool | str:
     return False
 
 
+def _find_free_port() -> int:
+    """Find a free port on localhost by binding to port 0 and reading the assigned port."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        s.bind(("", 0))
+        return s.getsockname()[1]
+
+
 # Type aliases for cleaner annotations
 PagesCount = Annotated[int, Meta(ge=1, le=50)]
 RetriesCount = Annotated[int, Meta(ge=1, le=10)]
@@ -83,6 +92,7 @@ class PlaywrightConfig(Struct, kw_only=True, frozen=False, weakref=True):
     locale: str | None = None
     real_chrome: bool = False
     cdp_url: Optional[str] = None
+    remote_control: Optional[int] = None
     useragent: Optional[str] = None
     extra_flags: Optional[List[str]] = None
     blocked_domains: Optional[Set[str]] = None
@@ -110,6 +120,14 @@ class PlaywrightConfig(Struct, kw_only=True, frozen=False, weakref=True):
             cdp_msg = _is_invalid_cdp_url(self.cdp_url)
             if cdp_msg:
                 raise ValueError(cdp_msg)
+
+        if self.remote_control is not None:
+            if self.cdp_url:
+                raise ValueError("Cannot use 'remote_control' with 'cdp_url'. These are mutually exclusive.")
+            if self.remote_control == 0:
+                self.remote_control = _find_free_port()
+            elif not (1024 <= self.remote_control <= 65535):
+                raise ValueError("'remote_control' port must be between 1024 and 65535, or 0 for a random port")
 
         if not self.cookies:
             self.cookies = []

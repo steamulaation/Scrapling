@@ -95,6 +95,9 @@ class StealthySession(SyncSession, StealthySessionMixin):
                 if self.context:
                     self.context = self._initialize_context(self._config, self.context)
 
+                if self._config.remote_control:
+                    self.remote_control_url = f"ws://localhost:{self._config.remote_control}"
+
                 self._is_alive = True
             except Exception:
                 # Clean up playwright if browser setup fails
@@ -276,7 +279,7 @@ class StealthySession(SyncSession, StealthySessionMixin):
                         first_response,
                         final_response[0],
                         params.selector_config,
-                        meta={"proxy": proxy},
+                        meta={"proxy": proxy, "remote_control_url": self.remote_control_url},
                         xhr_captured=xhr_captured,
                     )
                     return response
@@ -369,6 +372,9 @@ class AsyncStealthySession(AsyncSession, StealthySessionMixin):
 
                 if self.context:
                     self.context = await self._initialize_context(self._config, self.context)
+
+                if self._config.remote_control:
+                    self.remote_control_url = f"ws://localhost:{self._config.remote_control}"
 
                 self._is_alive = True
             except Exception:
@@ -552,7 +558,7 @@ class AsyncStealthySession(AsyncSession, StealthySessionMixin):
                         first_response,
                         final_response[0],
                         params.selector_config,
-                        meta={"proxy": proxy},
+                        meta={"proxy": proxy, "remote_control_url": self.remote_control_url},
                         xhr_captured=xhr_captured,
                     )
                     return response

@@ -99,3 +99,49 @@ class TestValidators:
         config = validate(params, StealthConfig)
 
         assert config.blocked_domains == {"ads.example.com"}
+
+    def test_playwright_config_remote_control_specific_port(self):
+        """Test PlaywrightConfig with a specific remote_control port"""
+        params = {"remote_control": 9222}
+
+        config = validate(params, PlaywrightConfig)
+
+        assert config.remote_control == 9222
+
+    def test_playwright_config_remote_control_random_port(self):
+        """Test PlaywrightConfig with remote_control=0 assigns a free port"""
+        params = {"remote_control": 0}
+
+        config = validate(params, PlaywrightConfig)
+
+        assert config.remote_control is not None
+        assert 1024 <= config.remote_control <= 65535
+
+    def test_playwright_config_remote_control_invalid_port(self):
+        """Test PlaywrightConfig rejects invalid remote_control ports"""
+        with pytest.raises((TypeError, ValueError)):
+            validate({"remote_control": 80}, PlaywrightConfig)
+
+        with pytest.raises((TypeError, ValueError)):
+            validate({"remote_control": 99999}, PlaywrightConfig)
+
+    def test_playwright_config_remote_control_conflicts_with_cdp_url(self):
+        """Test that remote_control and cdp_url cannot be used together"""
+        params = {"remote_control": 9222, "cdp_url": "ws://localhost:9222"}
+
+        with pytest.raises((TypeError, ValueError)):
+            validate(params, PlaywrightConfig)
+
+    def test_playwright_config_remote_control_default_none(self):
+        """Test PlaywrightConfig remote_control defaults to None"""
+        config = validate({}, PlaywrightConfig)
+
+        assert config.remote_control is None
+
+    def test_stealth_config_inherits_remote_control(self):
+        """Test StealthConfig inherits remote_control from PlaywrightConfig"""
+        params = {"remote_control": 9223}
+
+        config = validate(params, StealthConfig)
+
+        assert config.remote_control == 9223

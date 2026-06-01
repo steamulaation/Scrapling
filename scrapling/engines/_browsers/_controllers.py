@@ -90,6 +90,9 @@ class DynamicSession(SyncSession, DynamicSessionMixin):
                 if self.context:
                     self.context = self._initialize_context(self._config, self.context)
 
+                if self._config.remote_control:
+                    self.remote_control_url = f"ws://localhost:{self._config.remote_control}"
+
                 self._is_alive = True
             except Exception:
                 # Clean up playwright if browser setup fails
@@ -188,7 +191,7 @@ class DynamicSession(SyncSession, DynamicSessionMixin):
                         first_response,
                         final_response[0],
                         params.selector_config,
-                        meta={"proxy": proxy},
+                        meta={"proxy": proxy, "remote_control_url": self.remote_control_url},
                         xhr_captured=xhr_captured,
                     )
                     return response
@@ -277,6 +280,9 @@ class AsyncDynamicSession(AsyncSession, DynamicSessionMixin):
 
                 if self.context:
                     self.context = await self._initialize_context(self._config, self.context)
+
+                if self._config.remote_control:
+                    self.remote_control_url = f"ws://localhost:{self._config.remote_control}"
 
                 self._is_alive = True
             except Exception:
@@ -377,7 +383,7 @@ class AsyncDynamicSession(AsyncSession, DynamicSessionMixin):
                         first_response,
                         final_response[0],
                         params.selector_config,
-                        meta={"proxy": proxy},
+                        meta={"proxy": proxy, "remote_control_url": self.remote_control_url},
                         xhr_captured=xhr_captured,
                     )
                     return response

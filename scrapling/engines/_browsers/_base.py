@@ -59,6 +59,7 @@ class SyncSession:
         self.context: Any = None
         self.browser: Any = None
         self._is_alive = False
+        self.remote_control_url: Optional[str] = None
 
     def start(self) -> None:
         pass
@@ -230,6 +231,7 @@ class AsyncSession:
         self.browser: Any = None
         self._is_alive = False
         self._lock = Lock()
+        self.remote_control_url: Optional[str] = None
 
     async def start(self) -> None:
         pass
@@ -461,6 +463,13 @@ class BaseSessionMixin:
                     flags.append(doh_flag)
                 else:
                     flags = list(flags) + [doh_flag]
+
+            if config.remote_control:
+                rc_flag = f"--remote-debugging-port={config.remote_control}"
+                if isinstance(flags, list):
+                    flags.append(rc_flag)
+                else:
+                    flags = list(flags) + [rc_flag]
 
             self._browser_options.update(
                 {

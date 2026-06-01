@@ -86,6 +86,7 @@ class PlaywrightSession(TypedDict, total=False):
     locale: Optional[str]
     real_chrome: bool
     cdp_url: Optional[str]
+    remote_control: Optional[int]
     useragent: Optional[str]
     extra_flags: Optional[List[str]]
     blocked_domains: Optional[Set[str]]
