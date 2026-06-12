@@ -46,6 +46,35 @@ class TestCookieParser:
         cookies = list(_CookieParser("invalid_cookie_format"))
         assert isinstance(cookies, list)
 
+    def test_authstate2_with_backslash(self):
+        """Tailscale authstate2 tokens can contain backslashes; SimpleCookie
+        silently drops such cookies and all subsequent ones in the string."""
+        cookie_string = r"session=xyz; authstate2=Bc8k\j9Zq; other=val"
+        cookies = dict(_CookieParser(cookie_string))
+        assert "authstate2" in cookies, "authstate2 must not be silently dropped"
+        assert cookies["authstate2"] == r"Bc8k\j9Zq"
+        assert cookies["session"] == "xyz"
+        assert cookies["other"] == "val"
+
+    def test_authstate2_with_json_value(self):
+        """Cookie values that look like JSON objects (with {, }, ") must be preserved."""
+        cookie_string = 'authstate2={"nonce":"abc123"}'
+        cookies = dict(_CookieParser(cookie_string))
+        assert "authstate2" in cookies
+        assert cookies["authstate2"] == '{"nonce":"abc123"}'
+
+    def test_value_with_equals_sign(self):
+        """Values containing '=' (e.g. base64 padding) must not be truncated."""
+        cookie_string = "authstate2=YWJjZGVmZ2hpamtsbW5vcA=="
+        cookies = dict(_CookieParser(cookie_string))
+        assert cookies["authstate2"] == "YWJjZGVmZ2hpamtsbW5vcA=="
+
+    def test_quoted_value_stripped(self):
+        """Surrounding quotes (Set-Cookie format) should be stripped from values."""
+        cookie_string = 'session="abc def"'
+        cookies = dict(_CookieParser(cookie_string))
+        assert cookies["session"] == "abc def"
+
 
 class TestParseHeaders:
     """Test header parsing functionality"""

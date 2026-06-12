@@ -1,19 +1,36 @@
-from http import cookies as Cookie
-
-
 from scrapling.core._types import (
     List,
     Dict,
     Tuple,
 )
 
+# Cookie attributes per RFC 6265 that should not be treated as cookie name=value pairs
+_COOKIE_ATTRIBUTES = frozenset({
+    'path', 'domain', 'expires', 'max-age', 'httponly', 'secure', 'samesite',
+    'partitioned', 'priority',
+})
+
 
 def _CookieParser(cookie_string):
-    # Errors will be handled on call so the log can be specified
-    cookie_parser = Cookie.SimpleCookie()
-    cookie_parser.load(cookie_string)
-    for key, morsel in cookie_parser.items():
-        yield key, morsel.value
+    # RFC 6265-compliant parser: split on ';', partition on first '='.
+    # Python's SimpleCookie silently drops cookies whose values contain
+    # backslashes or unquoted double-quotes (e.g. Tailscale's authstate2
+    # token), and also drops all subsequent cookies in the same string.
+    for part in cookie_string.split(';'):
+        part = part.strip()
+        if not part:
+            continue
+        if '=' in part:
+            key, _, value = part.partition('=')
+            key = key.strip()
+            if key.lower() in _COOKIE_ATTRIBUTES:
+                continue
+            value = value.strip()
+            # Strip surrounding quotes (Set-Cookie header format)
+            if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
+                value = value[1:-1]
+            yield key, value
+        # Parts without '=' are boolean attributes (HttpOnly, Secure) — skip
 
 
 def _ParseHeaders(header_lines: List[str], parse_cookies: bool = True) -> Tuple[Dict[str, str], Dict[str, str]]:
